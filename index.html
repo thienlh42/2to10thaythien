@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhị phân sang Thập phân (Tích hợp Gemini)</title>
+    <style>
+        /* General Styles */
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+            margin: 0;
+            background-color: #f3f4f6;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        button {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .container {
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            max-width: 64rem; /* max-w-5xl */
+        }
+        
+        /* Layout & Spacing */
+        .main-content {
+            background-color: white;
+            border-radius: 1rem; /* rounded-2xl */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); /* shadow-xl */
+            padding: 1.5rem; /* p-6 */
+        }
+        @media (min-width: 768px) {
+            .main-content { padding: 2.5rem; } /* md:p-10 */
+        }
+        .header { text-align: center; margin-top: 1rem; margin-bottom: 2.5rem; }
+        .header h1 { font-size: 1.875rem; line-height: 1.2; font-weight: 900; color: #3730a3; } /* text-3xl, font-black, text-indigo-800, leading-tight */
+        @media (min-width: 768px) {
+            .header h1 { font-size: 2.25rem; } /* md:text-4xl */
+        }
+        .header p { margin-top: 1rem; font-size: 1.125rem; color: #4b5563; } /* mt-4, text-lg, text-gray-600 */
+        .input-section { max-width: 36rem; margin: auto; } /* max-w-xl */
+        .input-label { display: block; text-align: center; font-weight: 500; color: #374151; margin-bottom: 0.5rem; }
+        .input-wrapper { display: flex; flex-direction: column; gap: 0.75rem; }
+        @media (min-width: 640px) {
+            .input-wrapper { flex-direction: row; } /* sm:flex-row */
+        }
+        #binaryInput {
+            flex-grow: 1; width: 100%; padding: 0.75rem 1rem; font-size: 1.125rem; text-align: center;
+            border: 2px solid #d1d5db; border-radius: 0.5rem; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #binaryInput:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5); }
+        #error-msg { color: #ef4444; text-align: center; margin-top: 0.5rem; height: 1.25rem; }
+        #interactive-canvas { margin-top: 2rem; background-color: #f9fafb; padding: 1rem; border-radius: 0.75rem; border: 1px solid #e5e7eb; min-height: 350px; overflow-x: auto; }
+        .canvas-row { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0.5rem; text-align: center; }
+        #calculation-row { padding-top: 1rem; }
+        #result-row { padding-top: 1rem; }
+        #controls { margin-top: 1.5rem; display: flex; justify-content: center; align-items: center; gap: 1rem; }
+        
+        /* Component Styles */
+        .viz-item { opacity: 0; transform: translateY(20px); transition: opacity 0.4s ease-out, transform 0.4s ease-out; }
+        .viz-item.visible { opacity: 1; transform: translateY(0); }
+        .binary-char-viz { display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 0.75rem; font-weight: 700; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .gemini-feature-btn { margin-top: 1rem; font-weight: 700; padding: 0.5rem 1rem; border-radius: 9999px; display: inline-flex; align-items: center; gap: 0.5rem; background-color: #EDEAFB; color: #5F3DC4; transition: all 0.3s; border: none; cursor: pointer; }
+        .gemini-feature-btn:hover { background-color: #D9D2F6; transform: translateY(-2px); }
+        .gemini-explanation { display: none; max-width: 42rem; margin: auto; margin-bottom: 2rem; padding: 1rem; background-color: #f5f3ff; border-left: 4px solid #8b5cf6; color: #5b21b6; border-radius: 0.5rem; }
+        .loader { display: none; margin: 1rem auto; border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Button Styles */
+        .button { font-weight: 700; padding: 0.75rem 2rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: none; cursor: pointer; }
+        .button-blue { background-color: #2563eb; color: white; }
+        .button-blue:hover { background-color: #1d4ed8; }
+        .button-gray { background-color: #4b5563; color: white; padding: 0.5rem 1.5rem; }
+        .button-gray:hover { background-color: #374151; }
+        .button-green { background-color: #16a34a; color: white; padding: 0.5rem 1.5rem; }
+        .button-green:hover { background-color: #15803d; }
+    </style>
+</head>
+<body>
+
+    <main class="container main-content">
+        
+        <header class="header">
+            <h1>HƯỚNG DẪN CHUYỂN ĐỔI<br>SỐ NHỊ PHÂN SANG SỐ THẬP PHÂN</h1>
+            <p>Tin Thầy Thiện - Học Thầy Thiện</p>
+            <button id="explainBtn" class="gemini-feature-btn">✨ Giải thích thêm</button>
+        </header>
+
+        <div id="gemini-explanation" class="gemini-explanation"></div>
+        <div id="loader" class="loader"></div>
+
+        <div id="input-section" class="input-section">
+            <label for="binaryInput" class="input-label">Nhập một số nhị phân (ví dụ: 1101)</label>
+            <div class="input-wrapper">
+                <input type="text" id="binaryInput" placeholder="Chỉ nhập 0 và 1">
+                <button id="convertBtn" class="button button-blue">Bắt đầu</button>
+            </div>
+            <p id="error-msg"></p>
+        </div>
+
+        <div id="interactive-canvas">
+            <div id="binary-row" class="canvas-row"></div>
+            <div id="position-row" class="canvas-row" style="margin-top: 0.5rem;"></div>
+            <div id="power-row" class="canvas-row" style="margin-top: 0.5rem;"></div>
+            <div id="calculation-row" class="text-center" style="padding-top: 1rem;"></div>
+            <div id="result-row" class="text-center" style="padding-top: 1rem;"></div>
+        </div>
+
+        <div id="controls">
+            <button id="resetBtn" class="button button-gray">Làm Lại</button>
+            <button id="nextBtn" class="button button-green">Bước Tiếp Theo</button>
+        </div>
+    </main>
+
+    <script>
+        const binaryInput = document.getElementById('binaryInput');
+        const convertBtn = document.getElementById('convertBtn');
+        const errorMsg = document.getElementById('error-msg');
+        
+        const binaryRow = document.getElementById('binary-row');
+        const positionRow = document.getElementById('position-row');
+        const powerRow = document.getElementById('power-row');
+        const calculationRow = document.getElementById('calculation-row');
+        const resultRow = document.getElementById('result-row');
+
+        const resetBtn = document.getElementById('resetBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        
+        const explainBtn = document.getElementById('explainBtn');
+        const geminiExplanation = document.getElementById('gemini-explanation');
+        const loader = document.getElementById('loader');
+
+        let currentStep = 0;
+        let binaryString = '';
+        let steps = [];
+
+        function showLoader(show) {
+            loader.style.display = show ? 'block' : 'none';
+        }
+
+        async function callGeminiAPI(prompt, targetElement) {
+            if (!navigator.onLine) {
+                targetElement.innerHTML = "Tính năng này yêu cầu kết nối mạng để hoạt động. Vui lòng kết nối và thử lại.";
+                targetElement.style.display = 'block';
+                return;
+            }
+
+            showLoader(true);
+            targetElement.innerHTML = '';
+            targetElement.style.display = 'none';
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = { contents: [{ parts: [{ text: prompt }] }] };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error(`API call failed with status: ${response.status}`);
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (text) {
+                    targetElement.innerHTML = text.replace(/\n/g, '<br>');
+                    targetElement.style.display = 'block';
+                } else {
+                    targetElement.innerHTML = "Không thể nhận được phản hồi vào lúc này.";
+                    targetElement.style.display = 'block';
+                }
+            } catch (error) {
+                console.error("Gemini API call error:", error);
+                targetElement.innerHTML = "Đã xảy ra lỗi khi kết nối. Vui lòng thử lại.";
+                targetElement.style.display = 'block';
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        explainBtn.addEventListener('click', () => {
+            const prompt = "Bạn là một giáo viên tin học vui tính. Hãy giải thích khái niệm 'số nhị phân' cho một học sinh cấp hai. Sử dụng cách ví von đơn giản (ví dụ: công tắc đèn bật/tắt) và cho biết tại sao nó lại là 'ngôn ngữ' của máy tính. Giữ câu trả lời trong khoảng 3-4 câu ngắn gọn.";
+            callGeminiAPI(prompt, geminiExplanation);
+        });
+
+        function reset() {
+            currentStep = 0;
+            binaryString = '';
+            steps = [];
+            binaryRow.innerHTML = '';
+            positionRow.innerHTML = '';
+            powerRow.innerHTML = '';
+            calculationRow.innerHTML = '';
+            resultRow.innerHTML = '';
+            errorMsg.textContent = '';
+            geminiExplanation.style.display = 'none';
+            geminiExplanation.innerHTML = '';
+            
+            binaryInput.disabled = false;
+            convertBtn.disabled = false;
+            nextBtn.disabled = true;
+            nextBtn.textContent = 'Bước Tiếp Theo';
+        }
+
+        function setupSteps(binaryStr) {
+            const binaryChars = binaryStr.split('');
+            const n = binaryChars.length;
+            const multiplicationResults = [];
+            
+            steps = [
+                () => {
+                    binaryChars.forEach(char => {
+                        const el = document.createElement('div');
+                        el.className = 'flex flex-col items-center viz-item';
+                        el.style.minWidth = '4rem';
+                        el.innerHTML = `<span class="binary-char-viz" style="font-size: 1.5rem; background-color: #3b82f6;">${char}</span>`;
+                        binaryRow.appendChild(el);
+                        setTimeout(() => el.classList.add('visible'), 50);
+                    });
+                },
+                () => {
+                     binaryChars.forEach((_, index) => {
+                        const position = n - 1 - index;
+                        const el = document.createElement('div');
+                        el.className = 'flex flex-col items-center viz-item';
+                         el.style.minWidth = '4rem';
+                        el.innerHTML = `<span style="margin-top: 0.25rem; font-size: 0.875rem; font-weight: 600; color: #6b7280;">Vị trí ${position}</span>`;
+                        positionRow.appendChild(el);
+                        setTimeout(() => el.classList.add('visible'), 50);
+                    });
+                },
+                () => {
+                    binaryChars.forEach((_, index) => {
+                        const position = n - 1 - index;
+                        const powerValue = Math.pow(2, position);
+                        const el = document.createElement('div');
+                        el.className = 'flex flex-col items-center viz-item';
+                        el.style.minWidth = '4rem';
+                        el.innerHTML = `<span class="binary-char-viz" style="font-size: 1.25rem; background-color: #22c55e;">${powerValue}</span><span style="margin-top: 0.25rem; font-size: 0.75rem; font-weight: 600; color: #6b7280;">(2<sup>${position}</sup>)</span>`;
+                        powerRow.appendChild(el);
+                        setTimeout(() => el.classList.add('visible'), 50);
+                    });
+                },
+                () => {
+                    const el = document.createElement('div');
+                    el.className = 'viz-item';
+                    el.style.padding = '1rem';
+                    el.style.fontSize = '1.25rem';
+                    el.style.fontWeight = '500';
+                    el.style.textAlign = 'center';
+
+                    let calculationHTML = '<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem;">';
+                    
+                    binaryChars.forEach((char, index) => {
+                        const position = n - 1 - index;
+                        const powerValue = Math.pow(2, position);
+                        const result = parseInt(char) * powerValue;
+                        multiplicationResults.push(result);
+
+                        if (index > 0) {
+                            calculationHTML += `<span style="font-weight: 700; color: #4338ca; margin: 0 0.25rem;">+</span>`;
+                        }
+                        
+                        calculationHTML += `<span style="display: inline-flex; align-items: center;">
+                                              (<span style="color: #2563eb; font-weight: 700;">${char}</span>
+                                               <span style="margin: 0 0.25rem; color: #6b7280;">×</span>
+                                               <span style="color: #16a34a; font-weight: 700;">${powerValue}</span>)
+                                           </span>`;
+                    });
+                    calculationHTML += '</div>'
+                    
+                    el.innerHTML = calculationHTML;
+                    calculationRow.appendChild(el);
+                    setTimeout(() => el.classList.add('visible'), 50);
+                },
+                () => {
+                    const el = document.createElement('div');
+                    el.className = 'viz-item';
+                    const decimalValue = multiplicationResults.reduce((sum, current) => sum + current, 0);
+                    
+                    let resultHtml = `<div style="font-size: 1.125rem; font-weight: 700; padding: 1rem; background-color: #fef9c3; border-radius: 0.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 0.5rem;">`;
+                    resultHtml += `<span style="font-size: 1.25rem; color: #2563eb; font-family: monospace;">${binaryString}</span>`;
+                    resultHtml += `<span style="font-size: 1.25rem; color: #4338ca; font-weight: 900;">→</span>`;
+                    resultHtml += `<span>${multiplicationResults.join(' + ')}</span>`;
+                    resultHtml += `<span>=</span>`;
+                    resultHtml += `<span style="font-size: 1.5rem; color: #dc2626;">${decimalValue}</span></div>`;
+
+                    resultHtml += `<div id="gemini-fun-fact" style="margin-top: 1rem;"></div>`;
+
+                    el.innerHTML = resultHtml;
+                    resultRow.appendChild(el);
+                    setTimeout(() => el.classList.add('visible'), 50);
+
+                    const funFactEl = document.getElementById('gemini-fun-fact');
+                    
+                    if(navigator.onLine){
+                        const funFactLoader = document.createElement('div');
+                        funFactLoader.className = 'loader';
+                        funFactLoader.style.margin = 'auto';
+                        funFactEl.appendChild(funFactLoader);
+
+                        const funFactPrompt = `Hãy tìm một ứng dụng thực tế hoặc một sự thật thú vị liên quan đến số ${decimalValue} trong lĩnh vực khoa học máy tính (ví dụ: mã ASCII, mã màu, một cổng mạng, v.v.). Trình bày thật ngắn gọn và hấp dẫn cho học sinh, bắt đầu bằng "✨ Sự thật thú vị:".`;
+                        callGeminiAPI(funFactPrompt, funFactEl).finally(() => funFactLoader.remove());
+                    } else {
+                        funFactEl.innerHTML = `<p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Tính năng "Sự thật thú vị" cần có kết nối mạng.</p>`
+                    }
+
+
+                    nextBtn.textContent = 'Hoàn thành!';
+                    nextBtn.disabled = true;
+                }
+            ];
+        }
+        
+        function executeNextStep() {
+            if (currentStep < steps.length) {
+                steps[currentStep]();
+                currentStep++;
+            }
+        }
+
+        convertBtn.addEventListener('click', () => {
+            const binaryStr = binaryInput.value.trim();
+            if (!/^[01]+$/.test(binaryStr)) {
+                errorMsg.textContent = 'Vui lòng chỉ nhập số 0 và 1.';
+                return;
+            }
+             if (binaryStr.length > 12) {
+                errorMsg.textContent = 'Để dễ quan sát, vui lòng nhập số có tối đa 12 chữ số.';
+                return;
+            }
+            reset();
+            binaryString = binaryStr;
+            binaryInput.disabled = true;
+            convertBtn.disabled = true;
+            nextBtn.disabled = false;
+            
+            setupSteps(binaryString);
+            executeNextStep();
+        });
+        
+        nextBtn.addEventListener('click', executeNextStep);
+        resetBtn.addEventListener('click', reset);
+
+        reset();
+    </script>
+</body>
+</html>
+
